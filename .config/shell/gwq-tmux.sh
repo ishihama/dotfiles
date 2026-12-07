@@ -14,10 +14,11 @@ function gwq-basedir() {
 # List worktrees relative to the basedir
 function gwq-list-relative() {
     local basedir="$1"
-    local path
+    # Not "path": in zsh that is tied to $PATH, and emptying it hides sort
+    local wt
     /usr/bin/find "$basedir" -maxdepth 4 -type d -name '*@*' 2>/dev/null | \
-        while IFS= read -r path; do
-            printf '%s\n' "${path#"$basedir"/}"
+        while IFS= read -r wt; do
+            printf '%s\n' "${wt#"$basedir"/}"
         done | sort
 }
 
