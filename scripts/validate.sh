@@ -89,10 +89,10 @@ validate_symlinks() {
     log_section "Symlinks (XDG Config)"
 
     local d
-    for d in atuin claude ghostty git gitmux gwq hammerspoon lazygit mise nvim shell tmux; do
+    for d in atuin claude git gitmux gwq lazygit mise nvim rex shell tmux; do
         [ -d "$DOTFILES_DIR/.config/$d" ] || continue
-        # macOS apps; symlinks.sh does not link these elsewhere
-        if ! is_macos && { [ "$d" = ghostty ] || [ "$d" = hammerspoon ]; }; then
+        # macOS only (Rex); symlinks.sh does not link it elsewhere
+        if ! is_macos && [ "$d" = rex ]; then
             continue
         fi
         validate_link "$HOME/.config/$d" "$DOTFILES_DIR/.config/$d" "~/.config/$d"
@@ -113,10 +113,6 @@ validate_symlinks() {
         validate_link "$claude_dir/settings.json" \
             "$DOTFILES_DIR/.config/claude/settings.json" "~/${claude_dir##*/}/settings.json"
     done
-    if is_macos; then
-        validate_link "$HOME/.hammerspoon" \
-            "$DOTFILES_DIR/.config/hammerspoon" "~/.hammerspoon"
-    fi
     if is_wsl; then
         validate_link "$HOME/.local/bin/pbcopy" \
             "$DOTFILES_DIR/.config/shell/bin/wsl/pbcopy" "~/.local/bin/pbcopy"

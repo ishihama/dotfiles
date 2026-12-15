@@ -5,10 +5,10 @@
 # cannot follow a symlink into \\wsl$, so the dotfiles side is a partial config
 # (.config/windows-terminal/settings.json) merged into the real file:
 #   - a "Ubuntu (tmux)" profile (fixed GUID) that attaches to tmux session
-#     "main", made the default profile - same as Ghostty's `command`
+#     "main", made the default profile
 #   - the Catppuccin Mocha scheme
 #   - Alt+key -> tmux prefix (Ctrl+T) sequences, the Windows stand-in for
-#     Ghostty's Cmd+key bindings (Win+key is taken by the OS)
+#     the macOS Cmd+key bindings (Win+key is taken by the OS)
 # Everything else in the user's settings.json is left alone, so re-running is
 # idempotent and GUI edits survive.
 
@@ -177,7 +177,7 @@ wt_font_installed() {
     return 1
 }
 
-# The profile uses JetBrainsMono Nerd Font like Ghostty. The winget package is
+# The profile uses JetBrainsMono Nerd Font like Rex on macOS. The winget package is
 # a community-maintained MSI (machine-wide, UAC prompt), so ask first.
 wt_install_font() {
     if wt_font_installed; then

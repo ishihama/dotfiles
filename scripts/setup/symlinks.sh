@@ -14,23 +14,21 @@ ROOT_DOTFILES=(
 CONFIG_DIRS=(
     atuin
     claude
-    ghostty
     git
     gitmux
     gwq
-    hammerspoon
     lazygit
     mise
     nvim
+    rex
     shell
     tmux
 )
 
-# Subset of CONFIG_DIRS that only makes sense on macOS (Ghostty and
-# Hammerspoon are macOS apps); skipped on Linux/WSL
+# Subset of CONFIG_DIRS that only makes sense on macOS (Rex is the macOS
+# terminal; Linux/WSL keep tmux); skipped on Linux/WSL
 MACOS_ONLY_CONFIG_DIRS=(
-    ghostty
-    hammerspoon
+    rex
 )
 
 # WSL-only executables linked into ~/.local/bin (on PATH via env.sh).
@@ -51,6 +49,10 @@ OLD_SYMLINKS=(
     "$HOME/.gitmux.conf"
     "$HOME/.tmux.conf"
     "$HOME/.mise.toml"
+    # Ghostty + Hammerspoon (replaced by Rex)
+    "$HOME/.config/ghostty"
+    "$HOME/.config/hammerspoon"
+    "$HOME/.hammerspoon"
 )
 
 setup_symlinks() {
@@ -89,12 +91,6 @@ setup_symlinks() {
     if [ -f "$DOTFILES_DIR/.config/claude/settings.json" ]; then
         run_cmd mkdir -p "$HOME/.claude"
         safe_symlink "$DOTFILES_DIR/.config/claude/settings.json" "$HOME/.claude/settings.json"
-    fi
-
-    # Hammerspoon reads ~/.hammerspoon/init.lua (XDG非対応バージョンがあるため
-    # ~/.config/hammerspoon に加えて ~/.hammerspoon もリンクする)
-    if is_macos && [ -d "$DOTFILES_DIR/.config/hammerspoon" ]; then
-        safe_symlink "$DOTFILES_DIR/.config/hammerspoon" "$HOME/.hammerspoon"
     fi
 
     # SSH config (personal + Include ~/.ssh/config.local for per-machine/work entries)

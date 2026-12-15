@@ -54,8 +54,8 @@ Repository clones via `gh repo clone` will automatically use the correct Git ide
 - `.zshrc` - Thin loader (~26 lines) that sources oh-my-zsh and shell modules from `.config/shell/`
 - `.config/shell/env.sh` - Environment variables, PATH (Homebrew/Go/Flutter/Android/Rust/Rancher), tool initialization (mise, direnv, zoxide, atuin, starship)
 - `.config/shell/aliases.sh` - Modern CLI tool aliases (cat->bat, ls->eza, grep->rg, find->fd, etc.) + lazygit
-- `.config/shell/ghq-tmux.sh` - ghq+fzf+tmux integration (Ctrl+G or tmux prefix+g)
-- `.config/shell/gwq-tmux.sh` - gwq+fzf+tmux integration (Ctrl+X w or tmux prefix+w) + tmux-session-fzf
+- `.config/shell/ghq-tmux.sh` - ghq+fzf+tmux integration (Ctrl+G or tmux prefix+g). Inside Rex (`$REX_BLOCK` set, no `$TMUX`) the exec step just `cd`s instead of nesting tmux
+- `.config/shell/gwq-tmux.sh` - gwq+fzf+tmux integration (Ctrl+X w or tmux prefix+w) + tmux-session-fzf. Same Rex rule as ghq-tmux.sh
 - `.config/shell/gwq-wrapper.sh` - gwq wrapper function (add -i interactive, auto-cd after add)
 - `.config/shell/gh-wrapper.sh` - gh CLI auto-switch account based on repos directory (uses `~/.config/gh/account-map`)
 - `.config/shell/claude-wrapper.sh` - Claude Code auto-switch account (`CLAUDE_CONFIG_DIR`) based on repos directory (`~/repos/github.com/<owner>/` → `~/.claude-<owner>`)
@@ -90,11 +90,10 @@ Repository clones via `gh repo clone` will automatically use the correct Git ide
 - `.config/starship.toml` - Starship prompt configuration
 - `.config/gitmux/config.yml` - gitmux configuration (git status in tmux status bar)
 - `.config/atuin/` - Atuin shell history sync config
-- `.config/ghostty/` - Ghostty terminal emulator config (catppuccin theme, tmux integration keybindings: Cmd+T=prefix, Cmd+N=new window, Cmd+W=close pane, Cmd+1-9=window switch, Cmd+H/J/K/L=pane nav, Cmd+\=vsplit, Cmd+-=hsplit)
+- `.config/rex/init.lua` - Rex (macOS terminal + multiplexer, used instead of tmux on macOS; macOS-only symlink). Rex-native keybindings mirroring the tmux keys used on Linux/WSL: Cmd+N=new tab, Cmd+W=close pane, Cmd+1-9=tab switch, Cmd+H/J/K/L=pane focus, Cmd+\\/¥=vsplit, Cmd+-=hsplit, and `Cmd+T`/`Ctrl+T` as a key-sequence prefix mirroring tmux prefix bindings (g=ghq_open, w=gwq_open, s/t=session.switch, h/j/k/l, H/J/K/L=resize then `resize` mode, c/x/z/n/p/1-9/|/-/[, a=Activity). Custom actions `ghq_open`/`gwq_open` pick via `rex.ui.pick`, find or `session.create` a session labelled like the tmux session names, then `rex.client.queue("session.select")`. `rex.exec` runs in the Rex server's environment, so the file prepends Homebrew to PATH. Appearance (theme/font) cannot be set from init.lua — it lives in Rex's Settings (see README). Validate with `rex config check <file>`, apply with `rex config reload`, then `rex keymap --json` must report no diagnostics. The `rex __internal session-start` SessionStart hook in `.config/claude/settings.json` was added by `rex skill setup --agent claude`; Rex needs it to resume Claude Code conversations after a restart, and it is a silent no-op where `rex` is not on PATH (Linux/WSL). The skill half goes into `~/.claude-<owner>/skills/rex`, which is per owner, so run `CLAUDE_CONFIG_DIR=~/.claude-<owner> rex skill setup --agent claude` once for each owner dir
 - `.config/gwq/config.toml` - gwq configuration (basedir: `~/repos`)
-- `.config/hammerspoon/init.lua` - Hammerspoon config (Space-crossing window focus for claude-status jump; symlinked to both `~/.config/hammerspoon` and `~/.hammerspoon`)
 - `.config/lazygit/config.yml` - lazygit custom commands (gh PR integration: list, view, checkout, create, diff)
-- `.config/windows-terminal/settings.json` - Partial Windows Terminal config (not symlinked; merged by `scripts/setup/windows_terminal.sh`): default profile "Ubuntu (tmux)" (fixed GUID, `wsl.exe -d <distro> --cd ~ -e <tmux> new-session -A -s main`), Catppuccin Mocha scheme, globals, and `tmuxKeys` (Alt+key → `sendInput` of Ctrl+T + key, the stand-in for Ghostty's Cmd+key since Win+key is owned by the OS)
+- `.config/windows-terminal/settings.json` - Partial Windows Terminal config (not symlinked; merged by `scripts/setup/windows_terminal.sh`): default profile "Ubuntu (tmux)" (fixed GUID, `wsl.exe -d <distro> --cd ~ -e <tmux> new-session -A -s main`), Catppuccin Mocha scheme, globals, and `tmuxKeys` (Alt+key → `sendInput` of Ctrl+T + key, the stand-in for the macOS Cmd+key bindings since Win+key is owned by the OS)
 
 **Claude Code Permissions (`.config/claude/settings.json`)**
 - `permissions.deny` only constrains the **Read tool**. It does not and cannot stop `cat`, `rg`, `bat`, `head` or `xxd` from reading the same file, and those are all on the allow list. Treat the deny entries as guard rails against accidental reads, not as a security boundary
@@ -146,7 +145,7 @@ dotfiles/
 │   ├── starship.toml            # Starship prompt (XDG native)
 │   ├── nvim/                    # Neovim (already modular)
 │   ├── atuin/                   # Atuin shell history
-│   ├── ghostty/                 # Ghostty terminal
+│   ├── rex/                     # Rex terminal (init.lua, macOS only)
 │   ├── gwq/                     # gwq worktree manager
 │   ├── windows-terminal/        # Windows Terminal partial config (merged on WSL)
 │   ├── lazygit/                 # lazygit configuration
@@ -201,13 +200,13 @@ dotfiles/
 - Claude Code hooks (`.config/claude/hooks/update-state.sh`) record each session's state (working/waiting/idle) plus its tmux session/window/pane to `~/.local/state/claude/sessions/*.json`. Dialog approvals (plan/permission) have no hook event of their own, so a PostToolUse hook (`tool_use`) flips waiting back to working when the first tool runs after approval. That hook fires on *every* tool call, so it exits before taking the state lock when the session is already `working` — keep that early return if you touch it
 - `.config/claude/bin/claude-status` renders the state: `bar` (status-right counts, refreshed instantly via `tmux refresh-client -S` from the hook), `watch` (sidebar pane loop), `sessions` (per-tmux-session glyphs for fzf), `jump` (switch to highest-priority session)
 - `prefix+a` toggles a sidebar pane (`.config/shell/bin/claude-sidebar-toggle`) listing all Claude sessions with state glyph (🔔 waiting for input / ⚙ working / ✓ idle), age, `window.pane` location (distinguishes multiple Claude instances inside one tmux session), and last prompt (what the task is; waiting sessions also show the notification message, idle sessions show Claude's final reply extracted from the transcript); keys `1-9` jump to that session's pane (the sidebar closes itself after a jump), `i`+digit opens a detail popup (cwd, branch, first/last prompt, recent conversation from the transcript), `q` closes it. When the last prompt is short (e.g. "続けて", <16 chars) the session's first prompt is shown instead
-- `prefix+u` jumps to the highest-priority Claude session (waiting > working > idle). Target window resolution: (1) a client already attached to the target session → raise that OS window (falls back to switching the current client if raising fails); (2) a client showing another session of the same worktree (`git rev-parse --show-toplevel` match) → raise that window first, then switch that client to the target session (supports multiple tmux sessions per worktree); (3) otherwise switch the current client. Window raising prefers Hammerspoon (`hs` CLI + `.config/hammerspoon/init.lua`) which crosses virtual desktops (Spaces) via `hs.spaces`; without it, System Events AXRaise is used (current Space only — the accessibility API cannot enumerate windows on other Spaces). Disable with `CLAUDE_JUMP_FOCUS_DISABLED=1`
+- `prefix+u` jumps to the highest-priority Claude session (waiting > working > idle). Target client resolution: (1) a client already attached to the target session → switch the current client; (2) a client showing another session of the same worktree (`git rev-parse --show-toplevel` match) → switch that client to the target session (supports multiple tmux sessions per worktree); (3) otherwise switch the current client. It never raises OS windows; on macOS (no tmux), Rex's Activity (`P a`) shows Claude Code state instead
 - `tmux-session-fzf` (prefix+s) shows the same glyphs next to session names
 - The Notification hook also posts to macOS Notification Center (injection-safe via `osascript` argv; disable with `CLAUDE_NOTIFY_DISABLED=1`)
 - Stale state files (>24h) and orphaned `*.json.tmp.*` are cleaned automatically, rate-limited to once per hour via `.last-cleanup`; state detection is hook-based (exact), unlike herdr's screen-scraping heuristics
 - State writes are serialized with a directory lock and promoted only after `jq -e .` accepts the result, so concurrent hooks cannot lose an update or install a half-written document. A file that is nonetheless unparsable is moved aside as `*.json.broken` rather than blanking the display for every session
 - `~/.local/state/claude/sessions/` is created 700 and its files 600: they hold `cwd` and prompt text
-- Values read back from state files are treated as untrusted: `updated_at` is integer-checked before arithmetic, and the session name passed to `hs -c` is escaped byte-by-byte into a Lua literal
+- Values read back from state files are treated as untrusted: `updated_at` is integer-checked before arithmetic
 
 **Windows Terminal (WSL)**
 - Windows Terminal owns its `settings.json` (rewritten from the GUI) and cannot read a symlink into `\\wsl$`, so it is merged, never linked. Only dotfiles-owned entries are replaced: the profile by GUID, the scheme by name, actions/keybindings whose `id` starts with `User.dotfiles.`, plus any user keybinding on the same `keys`. Everything else is kept

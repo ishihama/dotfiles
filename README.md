@@ -71,11 +71,11 @@ macOSとの違い:
 - Homebrewは Linuxbrew（`/home/linuxbrew/.linuxbrew`）としてインストールされます。インストール時に `sudo` パスワードを聞かれます
 - `Brewfile` の cask / mas / iOS系ツールはmacOS専用なのでスキップされます
 - `init.sh` がログインシェルを `/usr/bin/zsh` に `chsh` します（パスワードを聞かれます）
-- Ghostty / Hammerspoon の設定はリンクされません（Windows側のターミナルは下記の Windows Terminal を使用）
+- Rex の設定はリンクされません（Windows側のターミナルは下記の Windows Terminal + tmux を使用）
 - Windows Terminal の設定は `init.sh` が自動で入れます（`scripts/setup/windows_terminal.sh`）。Windows Terminal は `\\wsl$` 越しのシンボリックリンクを読めないので、`.config/windows-terminal/settings.json`（dotfiles側の差分）を Windows 側の `settings.json` に `jq` でマージします。それ以外の設定（GUIで変えたもの含む）はそのまま残り、変更前の内容は `settings.json.backup.<日時>` に退避されます
-  - 既定プロファイル「Ubuntu (tmux)」: 開くとWSLの tmux セッション `main` にアタッチ（Ghosttyの `command` と同じ）
+  - 既定プロファイル「Ubuntu (tmux)」: 開くとWSLの tmux セッション `main` にアタッチ
   - Catppuccin Mocha / JetBrainsMono NF 11pt / 不透明度80% / 選択でコピー
-  - Ghostty の Cmd+キー を Alt+キー に置き換え（Win+キーはOSが使っているため）: Alt+T=prefix, Alt+N=新規window, Alt+W=pane閉じる, Alt+1-9=window切替, Alt+H/J/K/L=pane移動, Alt+¥ / Alt+| =縦分割, Alt+- =横分割
+  - macOS の Cmd+キー を Alt+キー に置き換え（Win+キーはOSが使っているため）: Alt+T=prefix, Alt+N=新規window, Alt+W=pane閉じる, Alt+1-9=window切替, Alt+H/J/K/L=pane移動, Alt+¥ / Alt+| =縦分割, Alt+- =横分割
   - フォントが未インストールなら winget（`DEVCOM.JetBrainsMonoNerdFont`、管理者権限のMSI）で入れるか確認されます
 - `pbcopy` は `~/.local/bin/pbcopy`（→ `.config/shell/bin/wsl/pbcopy`）で、UTF-8 を UTF-16LE に変換して `clip.exe` に渡します。PATH上のスクリプトなのでtmuxのコピーモード（`y` / `Enter`）からもWindowsのクリップボードにコピーできます
 - GUIアプリは WSLg が設定する `DISPLAY=:0` をそのまま使います（X Serverは不要）
@@ -171,17 +171,44 @@ git config user.email  # → 仕事用メールアドレスが表示される
 > `^W`/`^B`/`^F`/`^K` は zsh 標準 (単語削除・カーソル移動・行末削除) のまま残してある。
 > `Ctrl+R` は atuin が担当する。
 
-### Ghostty (tmux連携)
+### Rex (macOS)
+
+macOSのターミナルは [Rex](https://www.superlogical.com/rex/docs)（libghosttyベースのターミナル + マルチプレクサ）。
+tmuxは使わず、Rexのセッション / タブ / pane を tmux の session / window / pane の代わりに使う。
+設定は `.config/rex/init.lua`（`~/.config/rex` にリンク）。変更後は `rex config reload` で反映（ファイル監視はしない）。
 
 | キー | 説明 |
 |------|------|
-| `Cmd+T` | tmux prefix (Ctrl+T) |
-| `Cmd+N` | 新規window |
-| `Cmd+W` | pane閉じる |
-| `Cmd+1-9` | window切替 |
+| `Cmd+T` / `Ctrl+T` | prefix (旧 tmux prefix。以下 `P`) |
+| `Cmd+N` | 新規タブ |
+| `Cmd+W` | pane閉じる (Rex既定) |
+| `Cmd+1-9` | タブ切替 (Rex既定) |
 | `Cmd+H/J/K/L` | pane移動 (vim風) |
-| `Cmd+\` | 縦分割 |
+| `Cmd+\` / `Cmd+¥` / `Cmd+\|` | 縦分割 |
 | `Cmd+-` | 横分割 |
+| `P` `g` | ghqのリポジトリを選んでセッションを開く (なければ `owner-repo` で作成) |
+| `P` `w` | gwqのworktreeを選んでセッションを開く |
+| `P` `s` / `P` `t` | セッション切替 |
+| `P` `h/j/k/l` | pane移動 |
+| `P` `H/J/K/L` | paneリサイズ。続けて `h/j/k/l` で調整、`=` で均等、`Esc`/`Enter` で終了 |
+| `P` `c` / `P` `x` / `P` `z` | 新規タブ / pane閉じる / zoom |
+| `P` `\|` / `P` `-` | 縦分割 / 横分割 |
+| `P` `n` / `P` `p` / `P` `1-9` | 次 / 前 / 指定のタブ |
+| `P` `a` | Activity (Claude Code等の作業中・入力待ちを一覧) |
+| `P` `[` | コピーモード |
+| `Ctrl+T` `Ctrl+T` | 端末に `Ctrl+T` を送る |
+| `Cmd+Shift+P` | コマンドパレット (`Open ghq Repository…` 等もここから) |
+
+Rexの既定から変えたキー: `Cmd+N`（新規セッション→新規タブ）、`Cmd+T`（新規タブ→prefix）、`Cmd+K`（セッション切替→pane移動。セッション切替は `P s`）、`Cmd+-`（文字縮小→横分割）、`Cmd+H`（macOSの「隠す」より優先）。
+
+シェルの `Ctrl+G` / `Ctrl+X w` は Rex 内では tmux を入れ子にせず、選んだディレクトリに `cd` する。
+
+**見た目の設定**は `init.lua` では指定できない（Rexの設定APIは現状キーバインドと Resume Rules のみ）。Rex の Settings (`Cmd+,`) で以下を設定する:
+- Themes: Dark Theme を `Catppuccin Mocha`（一覧に無ければコマンドパレットの Import Theme File で Ghostty 形式のテーマを取り込む）
+- Terminal: Font を `JetBrainsMono Nerd Font`（Brewfileの `font-jetbrains-mono-nerd-font`）、サイズ 14
+- Terminal: Option Key を `sends_alt`、Copy on Selection を on
+
+Rex は Homebrew cask が無いので、公式サイトの dmg からインストールする。
 
 ### Neovim
 
@@ -203,6 +230,8 @@ git config user.email  # → 仕事用メールアドレスが表示される
 
 ## tmux機能
 
+> macOS では Rex を使うため tmux は起動しない。以下は Linux / WSL（および Rex 外で tmux を使う場合）の機能。
+
 ### ステータスバー
 
 右側に以下を表示:
@@ -221,16 +250,9 @@ Claude Codeのhooksが各セッションの状態を `~/.local/state/claude/sess
 - **ステータスバー**: 状態別カウントを常時表示。hooks経由で即時更新
 - **サイドバー** (`prefix+a`): 全Claudeセッションの状態・経過時間・最後のプロンプト (=何の作業か) を一覧表示。入力待ちのセッションは通知メッセージ、待機中のセッションは**Claudeの最後の返答** (=何と言って終わったか、トランスクリプトから抽出) も併記。同一tmuxセッション内に複数のClaudeがいる場合も `セッション名 window.pane` 表記で区別できる。最後のプロンプトが「続けて」のように短い場合はセッション最初のプロンプト (=本題) を表示する。開くとフォーカスがサイドバーに移り、数字キー `1-9` でそのClaudeのpaneにジャンプ (ジャンプ後サイドバーは自動で閉じる)、`i`→数字で詳細ポップアップ (cwd・ブランチ・プロンプト・直近の会話数行)、`q` または再度 `prefix+a` で閉じる
 - **ジャンプ** (`prefix+u`): 最優先のClaudeセッション (🔔入力待ち優先) に一発で切り替え。サイドバーの数字キージャンプも同様。切り替え先の決め方:
-  1. 対象セッションを表示中のGhosttyウィンドウがあればそのウィンドウを前面化 (前面化できないときは現在のウィンドウ内で切り替え)
-  2. なければ、同じリポジトリ (worktree) の別セッションを表示中のウィンドウを探し、そのウィンドウ側をセッション切り替えして前面化 (1 worktree内に複数tmuxセッションを作る運用向け)
-  3. どちらもなければ現在のウィンドウ内でswitch-client
-
-  前面化は初回にmacOSのオートメーション許可が必要。`CLAUDE_JUMP_FOCUS_DISABLED=1` で無効化
-
-  **仮想デスクトップ (Space) 対応**: macOSのアクセシビリティAPIは現在のSpaceのウィンドウしか列挙できないため、別デスクトップへの前面化には**Hammerspoonが必要** (`brew install --cask hammerspoon`、Brewfileに含まれる)。セットアップ:
-  1. Hammerspoon.appを起動し、アクセシビリティ権限を許可、「Launch at login」を有効化
-  2. 設定は `~/.hammerspoon` (dotfilesの `.config/hammerspoon/` へのsymlink) が自動で読まれ、`hs` CLIも自動インストールされる
-  3. Hammerspoonがない場合は従来のSystem Events方式 (同一Space内のみ) に自動フォールバック
+  1. 対象セッションを表示中のクライアントがあれば、現在のクライアントをそのセッションに切り替え
+  2. なければ、同じリポジトリ (worktree) の別セッションを表示中のクライアントを探し、そのクライアント側をセッション切り替え (1 worktree内に複数tmuxセッションを作る運用向け)
+  3. どちらもなければ現在のクライアントでswitch-client
 - **セッション切替** (`prefix+s`): fzfの一覧に状態グリフを表示
 - **macOS通知**: Claudeが入力待ちになると通知センターに表示 (`CLAUDE_NOTIFY_DISABLED=1` で無効化)
 
@@ -596,7 +618,7 @@ dotfiles/
 │   ├── starship.toml            # Starshipプロンプト (XDGネイティブ)
 │   ├── nvim/                    # Neovim設定 (lazy.nvim, catppuccin, LSP)
 │   ├── atuin/                   # Atuin設定
-│   ├── ghostty/                 # Ghostty設定
+│   ├── rex/                     # Rex設定 (init.lua: キーバインド・カスタムアクション)
 │   ├── windows-terminal/        # Windows Terminal設定 (WSLでsettings.jsonにマージ)
 │   ├── gwq/                     # gwq設定 (worktree管理)
 │   └── claude/                  # Claude Code設定

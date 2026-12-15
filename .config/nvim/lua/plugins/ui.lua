@@ -1,7 +1,7 @@
 -- UI plugins: colorscheme, statusline, bufferline
 
 return {
-  -- Catppuccin colorscheme (matches Ghostty theme)
+  -- Catppuccin colorscheme (matches the Rex terminal theme)
   {
     "catppuccin/nvim",
     name = "catppuccin",

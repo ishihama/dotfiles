@@ -1,4 +1,4 @@
-# gwq-tmux.sh - gwq + fzf + tmux integration
+# gwq-tmux.sh - gwq + fzf + tmux integration (inside Rex: cd only)
 
 # Resolve gwq's worktree basedir, expanding a leading ~.
 # Echoes nothing and returns non-zero when gwq is unavailable or unconfigured,
@@ -59,6 +59,13 @@ fi
 function gwq-tmux-exec() {
     local session_name="$1"
     local worktree="$2"
+
+    # Rex (macOS) では tmux を入れ子にせず、その場で移動する。
+    # worktree ごとのセッションは Rex の Cmd+T>w (init.lua の gwq_open) で開く。
+    if [[ -z "$TMUX" && -n "$REX_BLOCK" ]]; then
+        cd "$worktree"
+        return
+    fi
 
     # "=" forces an exact match; tmux otherwise resolves -t by prefix/fnmatch
     # and would attach to a different worktree whose name shares a prefix.
