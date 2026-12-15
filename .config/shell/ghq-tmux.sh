@@ -1,4 +1,4 @@
-# ghq-tmux.sh - ghq + fzf + tmux integration
+# ghq-tmux.sh - ghq + fzf + tmux integration (inside Rex: cd only)
 
 # Interactive-only: ZLE widget + keybinding
 if [[ -o interactive ]]; then
@@ -33,6 +33,13 @@ fi
 function ghq-tmux-exec() {
     local session_name="$1"
     local repo_path="$2"
+
+    # Rex (macOS) では tmux を入れ子にせず、その場で移動する。
+    # リポジトリごとのセッションは Rex の Cmd+T>g (init.lua の ghq_open) で開く。
+    if [[ -z "$TMUX" && -n "$REX_BLOCK" ]]; then
+        cd "$repo_path"
+        return
+    fi
 
     # "=" forces an exact match. Without it tmux resolves -t by prefix/fnmatch,
     # so has-session -t api succeeds when only api-server exists and we end up

@@ -118,58 +118,8 @@ rows_jq() {
     ' "$@" 2>/dev/null
 }
 
-# 指定セッションを表示しているGhosttyウィンドウをOSレベルで前面化する。
-# tmuxがウィンドウタイトルを "セッション名: ディレクトリ" に設定している
-# (set-titles-string) ことを利用したタイトル前方一致検索。
-# 1. Hammerspoon (hs CLI) があれば hs.spaces で仮想デスクトップ (Space) 越しに
-#    フォーカス (.config/hammerspoon/init.lua の claudeFocusGhosttyWindow)
-# 2. なければ System Events でAXRaise (現在のSpaceのウィンドウしか発見できない)
-# 初回はmacOSのオートメーション/アクセシビリティ許可ダイアログが出る。
-# 無効化: CLAUDE_JUMP_FOCUS_DISABLED=1
-# 任意のバイト列をLua文字列リテラルの中身へ変換する (\DDD の10進エスケープ)。
-# クォート・改行・バックスラッシュを含む入力でもLua構文を壊せない。
-lua_escape() {
-    # awk は使わない: macOS の awk は printf の出力に含まれる \NNN を
-    # 再度エスケープとして解釈してしまい、\045 が "%" に化ける
-    printf '%s' "$1" | od -An -tu1 -v | tr -s ' ' '\n' | grep . | \
-        while IFS= read -r b; do printf '\\%03d' "$b"; done
-}
-
-raise_window_for_session() {
-    local sess=$1
-    [ -z "$sess" ] && return 1
-    [ "${CLAUDE_JUMP_FOCUS_DISABLED:-0}" = "1" ] && return 1
-    local prefix="${sess}: "
-    if command -v hs >/dev/null 2>&1; then
-        local out
-        # hs -c は文字列をLuaとして評価するため、セッション名の埋め込みは
-        # 実質 eval になる。sed 2つの手書きエスケープではなく全バイトを
-        # 10進エスケープしてリテラル化する (AppleScript側は argv 渡しで安全)。
-        out=$(hs -c "claudeFocusGhosttyWindow(\"$(lua_escape "$prefix")\")" 2>/dev/null)
-        [ "$out" = "true" ] && return 0
-    fi
-    command -v osascript >/dev/null 2>&1 || return 1
-    osascript - "$prefix" <<'APPLESCRIPT' >/dev/null 2>&1
-on run argv
-    set target to item 1 of argv
-    tell application "System Events"
-        tell process "Ghostty"
-            repeat with w in windows
-                if name of w starts with target then
-                    perform action "AXRaise" of w
-                    set frontmost to true
-                    return
-                end if
-            end repeat
-        end tell
-    end tell
-    error "no matching window"
-end run
-APPLESCRIPT
-}
-
 # 対象セッションと同じリポジトリ (worktree) の別セッションを表示中の
-# クライアント (=そのリポジトリ用のGhosttyウィンドウ) を探す。
+# クライアント (=そのリポジトリ用のターミナルウィンドウ) を探す。
 # 1つのworktree内に複数のtmuxセッションを作る運用で、対象セッションが
 # どのウィンドウにも表示されていないときの受け皿。
 # worktree判定は各セッションのアクティブpaneのパスの git toplevel 一致。
@@ -205,12 +155,10 @@ EOF
 }
 
 # 指定のtmux位置に切り替える (セッション → window → pane の順で絞り込み)
-# 1. 対象セッションを表示中のGhosttyウィンドウがあれば前面化。
-#    前面化できない場合 (別Space + Hammerspoonなし等) は無反応にせず
-#    現在のクライアントを切り替える
-# 2. 同じworktreeの別セッションを表示中のウィンドウがあれば、先にそのウィンドウを
-#    前面化してから (タイトルが正確なうちに) そのクライアントを切り替える
+# 1. 対象セッションを表示中のクライアントがあれば現在のクライアントを切り替える
+# 2. 同じworktreeの別セッションを表示中のクライアントがあれば、そのクライアントを切り替える
 # 3. どちらもなければ現在のクライアントをswitch-client
+# (macOSでは Rex がセッションを管理するため、OSウィンドウの前面化は行わない)
 jump_to() {
     local tsess=$1 twin=$2 tpane=$3
     [ -z "$tsess" ] && return 1
@@ -233,16 +181,14 @@ jump_to() {
     # grep -qxF: セッション名を正規表現ではなくリテラルとして扱う
     # (foo.bar が無関係な fooxbar にマッチしていた)
     if tmux list-clients -F '#{client_session}' 2>/dev/null | grep -qxF "$tsess"; then
-        raise_window_for_session "$tsess" && return 0
         tmux switch-client -t "=$tsess" 2>/dev/null || return 1
         return 0
     fi
-    local sib scsess
-    read -r sib scsess <<EOF
+    local sib
+    read -r sib _ <<EOF
 $(find_sibling_client "$tsess")
 EOF
     if [ -n "$sib" ]; then
-        raise_window_for_session "$scsess"
         tmux switch-client -c "$sib" -t "=$tsess" 2>/dev/null && return 0
     fi
     tmux switch-client -t "=$tsess" 2>/dev/null || return 1
@@ -329,7 +275,7 @@ render_list() {
             *)       ci=$((ci + 1)) ;;
         esac
         # 表示名はtmuxセッション名を優先。ただしセッション名からプロジェクトが
-        # 判別できない場合 (例: Ghostty既定の "main" セッション) はプロジェクト名を併記
+        # 判別できない場合 (例: 既定の "main" セッション) はプロジェクト名を併記
         local name=${tsess:-$project}
         if [ -n "$tsess" ] && [ -n "$project" ] && [ "$project" != "?" ]; then
             local tsess_lc project_lc

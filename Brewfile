@@ -121,11 +121,12 @@ if OS.mac?
   # 失敗するため。adb等はAndroid StudioのSDK Manager (Settings > Languages &
   # Frameworks > Android SDK > SDK Tools > Android SDK Platform-Tools) で管理する。
   # PATHは env.sh が ~/Library/Android/sdk/platform-tools を通している。
+  # ターミナルの Rex (https://www.superlogical.com/rex/docs) はHomebrew caskが無いため
+  # 公式サイトのdmgから手動でインストールする (設定は .config/rex/init.lua)。
   cask "android-studio"
   cask "gcloud-cli"
-  cask "ghostty"
+  cask "font-jetbrains-mono-nerd-font"   # Rexの端末フォント (Ghosttyは同梱していた)
   cask "google-chrome"
-  cask "hammerspoon"   # Space越しウィンドウフォーカス (claude-status jump)
   cask "intellij-idea-ce"
   cask "microsoft-word"
   cask "rancher"

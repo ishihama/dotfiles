@@ -20,19 +20,30 @@ function cheat() {
 [tmux] prefix d         detach
 [tmux] prefix [         コピーモード (vi)
 [tmux] prefix x         pane閉じる
-[shell] Ctrl+G          ghq-tmux (リポジトリ選択)
-[shell] Ctrl+X w        gwq-tmux (worktree選択)
+[shell] Ctrl+G          ghq-tmux (リポジトリ選択, Rex内はcd)
+[shell] Ctrl+X w        gwq-tmux (worktree選択, Rex内はcd)
 [shell] Ctrl+R          履歴検索 (atuin)
 [shell] Ctrl+X b        git branch切り替え
 [shell] Ctrl+X f        ファイル検索→nvim
 [shell] Ctrl+X k        プロセスkill
-[ghostty] Cmd+T         tmux prefix (Ctrl+T)
-[ghostty] Cmd+N         新規window (tmux)
-[ghostty] Cmd+W         pane閉じる (tmux)
-[ghostty] Cmd+1-9       window切替 (tmux)
-[ghostty] Cmd+H/J/K/L   pane移動 (tmux)
-[ghostty] Cmd+\         縦分割 (tmux)
-[ghostty] Cmd+-         横分割 (tmux)
+[rex] Cmd+T / Ctrl+T     prefix (以下 P)
+[rex] Cmd+N             新規タブ
+[rex] Cmd+W             pane閉じる
+[rex] Cmd+1-9           タブ切替
+[rex] Cmd+H/J/K/L       pane移動
+[rex] Cmd+\ / Cmd+¥     縦分割
+[rex] Cmd+-             横分割
+[rex] P g               ghqリポジトリのセッションを開く
+[rex] P w               gwq worktreeのセッションを開く
+[rex] P s / P t         セッション切替
+[rex] P h/j/k/l         pane移動
+[rex] P H/J/K/L         paneリサイズ (続けてh/j/k/l, Escで終了)
+[rex] P c / P x / P z   新規タブ / pane閉じる / zoom
+[rex] P | / P -         縦分割 / 横分割
+[rex] P a               Activity (Claude Code等の状態)
+[rex] P [               コピーモード
+[rex] Ctrl+T Ctrl+T     端末にCtrl+Tを送る
+[rex] Cmd+Shift+P       コマンドパレット
 [nvim] Space            Leader
 [nvim] Space+e          ファイルツリー toggle
 [nvim] Space+ff         ファイル検索
