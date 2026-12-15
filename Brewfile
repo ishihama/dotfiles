@@ -125,7 +125,7 @@ if OS.mac?
   # 公式サイトのdmgから手動でインストールする (設定は .config/rex/init.lua)。
   cask "android-studio"
   cask "gcloud-cli"
-  cask "font-jetbrains-mono-nerd-font"   # Rexの端末フォント (Ghosttyは同梱していた)
+  cask "font-jetbrains-mono-nerd-font"   # Rexの端末フォント
   cask "google-chrome"
   cask "intellij-idea-ce"
   cask "microsoft-word"

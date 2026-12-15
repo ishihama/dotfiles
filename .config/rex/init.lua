@@ -1,6 +1,6 @@
 -- Rex (https://www.superlogical.com/rex/docs) 設定
 --
--- Ghostty + tmux 構成のキー操作を Rex ネイティブの機能で再現する:
+-- tmux (Linux/WSL で使っている構成) のキー操作を Rex ネイティブの機能で再現する:
 --   tmux session → Rex session / tmux window → Rex tab / tmux pane → Rex pane
 --
 -- 反映: rex config reload   (ファイルの監視はしないので変更後に必ず実行)
@@ -174,7 +174,7 @@ rex.action{
 }
 
 -- ===========================================
--- Cmd キー (旧 Ghostty の keybind。tmux prefix 送信の代わりにRexの機能を直接呼ぶ)
+-- Cmd キー (prefix なしで Rex の機能を直接呼ぶ)
 -- ===========================================
 
 -- Cmd+N → 新規タブ (旧: tmux new-window)。新規セッションはパレット / Cmd+T>g から
@@ -198,7 +198,7 @@ rex.bind("cmd+shift+[IntlYen]", "pane.split", { direction = "right" })
 rex.bind("cmd+-", "pane.split", { direction = "down" })
 
 -- ===========================================
--- prefix シーケンス (旧 tmux prefix = Ctrl+T。Ghostty では Cmd+T でも送っていた)
+-- prefix シーケンス (tmux prefix と同じ Ctrl+T。Cmd+T でも使える)
 -- ===========================================
 
 local PREFIXES = { "cmd+t", "ctrl+t" }

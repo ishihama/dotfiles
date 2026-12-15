@@ -73,7 +73,7 @@ macOSとの違い:
 - `init.sh` がログインシェルを `/usr/bin/zsh` に `chsh` します（パスワードを聞かれます）
 - Rex の設定はリンクされません（Windows側のターミナルは下記の Windows Terminal + tmux を使用）
 - Windows Terminal の設定は `init.sh` が自動で入れます（`scripts/setup/windows_terminal.sh`）。Windows Terminal は `\\wsl$` 越しのシンボリックリンクを読めないので、`.config/windows-terminal/settings.json`（dotfiles側の差分）を Windows 側の `settings.json` に `jq` でマージします。それ以外の設定（GUIで変えたもの含む）はそのまま残り、変更前の内容は `settings.json.backup.<日時>` に退避されます
-  - 既定プロファイル「Ubuntu (tmux)」: 開くとWSLの tmux セッション `main` にアタッチ（macOSで Ghostty を使っていたときの構成と同じ）
+  - 既定プロファイル「Ubuntu (tmux)」: 開くとWSLの tmux セッション `main` にアタッチ
   - Catppuccin Mocha / JetBrainsMono NF 11pt / 不透明度80% / 選択でコピー
   - macOS の Cmd+キー を Alt+キー に置き換え（Win+キーはOSが使っているため）: Alt+T=prefix, Alt+N=新規window, Alt+W=pane閉じる, Alt+1-9=window切替, Alt+H/J/K/L=pane移動, Alt+¥ / Alt+| =縦分割, Alt+- =横分割
   - フォントが未インストールなら winget（`DEVCOM.JetBrainsMonoNerdFont`、管理者権限のMSI）で入れるか確認されます
@@ -203,7 +203,7 @@ Rexの既定から変えたキー: `Cmd+N`（新規セッション→新規タ�
 
 シェルの `Ctrl+G` / `Ctrl+X w` は Rex 内では tmux を入れ子にせず、選んだディレクトリに `cd` する。
 
-**見た目の設定**は `init.lua` では指定できない（Rexの設定APIは現状キーバインドと Resume Rules のみ）。Rex の Settings (`Cmd+,`) で以下を設定する（旧 Ghostty 設定と同等）:
+**見た目の設定**は `init.lua` では指定できない（Rexの設定APIは現状キーバインドと Resume Rules のみ）。Rex の Settings (`Cmd+,`) で以下を設定する:
 - Themes: Dark Theme を `Catppuccin Mocha`（一覧に無ければコマンドパレットの Import Theme File で Ghostty 形式のテーマを取り込む）
 - Terminal: Font を `JetBrainsMono Nerd Font`（Brewfileの `font-jetbrains-mono-nerd-font`）、サイズ 14
 - Terminal: Option Key を `sends_alt`、Copy on Selection を on
